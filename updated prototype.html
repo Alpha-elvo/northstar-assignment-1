@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Northstar Retail Co. — Support Deflection MVP</title>
+<style>
+  :root{
+    --maroon:#8B1538; --teal:#1a8a8a; --bg:#f7f5f2; --card:#ffffff;
+    --ink:#2b2b2b; --muted:#6b6b6b; --border:#e3ddd4; --good:#1a7a4c; --warn:#b3701a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:'Segoe UI', Arial, sans-serif; background:var(--bg); color:var(--ink);
+    margin:0; padding:24px; display:flex; justify-content:center;
+  }
+  .wrap{max-width:640px; width:100%;}
+  header{margin-bottom:20px;}
+  header h1{font-size:20px; margin:0 0 4px 0; color:var(--maroon);}
+  header p{margin:0; color:var(--muted); font-size:13px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:20px; box-shadow:0 1px 3px rgba(0,0,0,0.06); margin-bottom:16px;
+  }
+  .menu button{
+    display:block; width:100%; text-align:left; padding:14px 16px; margin-bottom:10px;
+    border:1px solid var(--border); border-radius:8px; background:#fff; cursor:pointer;
+    font-size:14px; color:var(--ink); transition:all .15s;
+  }
+  .menu button:hover{border-color:var(--teal); background:#f0fafa;}
+  .step-label{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--teal); font-weight:600; margin-bottom:8px;}
+  .question{font-size:16px; font-weight:600; margin:0 0 16px 0;}
+  .option-btn{
+    display:block; width:100%; text-align:left; padding:12px 14px; margin-bottom:8px;
+    border:1px solid var(--border); border-radius:8px; background:#fafafa; cursor:pointer; font-size:14px;
+  }
+  .option-btn:hover{border-color:var(--maroon); background:#fdf3f5;}
+  input[type=text]{
+    width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px; margin-bottom:10px;
+  }
+  .primary-btn{
+    background:var(--maroon); color:#fff; border:none; padding:10px 18px; border-radius:8px;
+    cursor:pointer; font-size:14px; font-weight:600;
+  }
+  .primary-btn:hover{background:#6f0f2c;}
+  .ghost-btn{
+    background:transparent; color:var(--muted); border:1px solid var(--border); padding:9px 16px;
+    border-radius:8px; cursor:pointer; font-size:13px; margin-left:8px;
+  }
+  .resolution{
+    border-left:4px solid var(--good); background:#f1faf5; padding:14px 16px; border-radius:6px; font-size:14px;
+  }
+  .resolution.escalate{border-left-color:var(--warn); background:#fdf6ec;}
+  .badge{
+    display:inline-block; font-size:11px; padding:2px 8px; border-radius:12px; font-weight:600; margin-bottom:8px;
+  }
+  .badge.deflect{background:#e2f4ea; color:var(--good);}
+  .badge.escalate{background:#faecd9; color:var(--warn);}
+  .footer-nav{margin-top:16px;}
+  .log{font-size:11px; color:#999; margin-top:20px; border-top:1px dashed var(--border); padding-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Northstar Retail Co. — Support Assistant (MVP)</h1>
+    <p>Self-serve deflection for Order Status and Returns &amp; Refunds. Demo prototype — Northstar Sprint, Day 2–3 build.</p>
+  </header>
+
+  <div class="card" id="app"></div>
+
+  <div class="log" id="log">Session started.</div>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const logEl = document.getElementById('log');
+let history = [];
+
+function logEvent(msg){
+  const t = new Date().toLocaleTimeString();
+  history.push(`[${t}] ${msg}`);
+  logEl.textContent = history.slice(-3).join(' · ');
+}
+
+function render(html){
+  app.innerHTML = html;
+}
+
+function renderMain(){
+  render(`
+    <div class="step-label">Start</div>
+    <p class="question">Hi! What can I help you with today?</p>
+    <div class="menu">
+      <button onclick="startOrderStatus()">📦 Where is my order / has it shipped?</button>
+      <button onclick="startReturns()">↩️ I want to return an item or check a refund</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted)">Stock-availability questions are out of scope for this MVP — routed to a human agent by default.</p>
+  `);
+  logEvent('Landed on main menu');
+}
+
+/* ---------------- ORDER STATUS BRANCH ---------------- */
+function startOrderStatus(){
+  render(`
+    <div class="step-label">Order Status · Step 1 of 2</div>
+    <p class="question">Enter your order number (e.g. NR-10234):</p>
+    <input type="text" id="orderNo" placeholder="NR-10234" />
+    <p style="font-size:12px;color:var(--muted);margin:-4px 0 12px 0;">Demo order numbers: NR-10234 (shipped), NR-10355 (delayed), NR-10410 (delivered)</p>
+    <button class="primary-btn" onclick="lookupOrder()">Check status</button>
+    <button class="ghost-btn" onclick="renderMain()">← Back</button>
+  `);
+  logEvent('Entered Order Status flow');
+}
+
+const orders = {
+  "NR-10234": { status: "shipped" },
+  "NR-10355": { status: "delayed" },
+  "NR-10410": { status: "delivered" }
+};
+function lookupOrder() {
+  const val = document.getElementById('orderNo').value.trim().toUpperCase();
+  if (!val) {
+    alert("Please enter an order number.");
+    return;
+  }
+  const order = orders[val];
+  if (!order) {
+    render(`
+      <div class="step-label">Order Status · Not Found</div>
+      <div class="badge escalate">NOT FOUND</div>
+      <div class="resolution escalate">
+        We couldn't find order <b>${val}</b>.
+        Please check the order number and try again.
+      </div>
+      <div class="footer-nav">
+        <button class="ghost-btn" onclick="startOrderStatus()">Try again</button>
+        <button class="ghost-btn" onclick="renderMain()">Main menu</button>
+      </div>
+    `);
+    logEvent(`Order ${val} → not found`);
+    return;
+  }
+  showOrderResult(val, order.status);
+}
+
+function showOrderResult(orderNo, status){
+  let body = '';
+  if(status === 'processing'){
+    body = `<div class="badge deflect">DEFLECTED</div>
+      <div class="resolution">Order <b>${orderNo}</b> is still being prepared at our warehouse.
+      Orders typically ship within 1–2 business days of purchase. You'll get an email with tracking
+      the moment it ships — no action needed from you.</div>`;
+  } else if(status === 'shipped'){
+    body = `<div class="badge deflect">DEFLECTED</div>
+      <div class="resolution">Order <b>${orderNo}</b> has shipped and is on its way. Estimated delivery
+      is 3–5 business days from ship date. Tracking was sent to your order email —
+      check your spam folder if you don't see it.</div>`;
+  } else if(status === 'delivered'){
+    body = `<div class="badge deflect">DEFLECTED</div>
+      <div class="resolution">Our records show order <b>${orderNo}</b> was marked delivered.
+      If you haven't received it, check with neighbours/building reception first — most "missing"
+      packages turn up within 24 hours. Still missing after that? Use the button below.</div>
+      <div class="footer-nav"><button class="primary-btn" onclick="escalateOrder('${orderNo}','missing after delivery')">Report missing package</button></div>`;
+  } else {
+    body = `<div class="badge escalate">ESCALATED</div>
+      <div class="resolution escalate">Order <b>${orderNo}</b> is flagged as delayed beyond our normal
+      shipping window. This needs a human to check the carrier and warehouse queue.
+      A support ticket has been created and tagged <b>priority: delayed-shipment</b>.</div>`;
+  }
+  render(`
+    <div class="step-label">Order Status · Result</div>
+    ${body}
+    <div class="footer-nav">
+      <button class="ghost-btn" onclick="startOrderStatus()">Check another order</button>
+      <button class="ghost-btn" onclick="renderMain()">Main menu</button>
+    </div>
+  `);
+  logEvent(`Order ${orderNo} → ${status}`);
+}
+
+function escalateOrder(orderNo, reason){
+  render(`
+    <div class="step-label">Order Status · Escalated</div>
+    <div class="badge escalate">ESCALATED</div>
+    <div class="resolution escalate">Ticket created for order <b>${orderNo}</b> — reason: ${reason}.
+    A support agent will follow up by email within 1 business day. Reference this order number
+    when they contact you.</div>
+    <div class="footer-nav"><button class="ghost-btn" onclick="renderMain()">Main menu</button></div>
+  `);
+  logEvent(`Escalated ${orderNo} (${reason})`);
+}
+
+/* ---------------- RETURNS & REFUNDS BRANCH ---------------- */
+function startReturns(){
+  render(`
+    <div class="step-label">Returns &amp; Refunds · Step 1 of 3</div>
+    <p class="question">How long ago did you receive the item?</p>
+    <div class="menu">
+      <button onclick="returnsWindow('within30')">Within the last 30 days</button>
+      <button onclick="returnsWindow('over30')">More than 30 days ago</button>
+    </div>
+    <button class="ghost-btn" onclick="renderMain()">← Back</button>
+  `);
+  logEvent('Entered Returns/Refunds flow');
+}
+
+function returnsWindow(window){
+  if(window === 'over30'){
+    render(`
+      <div class="step-label">Returns &amp; Refunds · Result</div>
+      <div class="badge escalate">ESCALATED</div>
+      <div class="resolution escalate">Standard return window is 30 days from delivery, so this one
+      falls outside our self-serve policy. A support agent can review exceptions (faulty item,
+      wrong item sent, etc.) — a ticket has been created for manual review.</div>
+      <div class="footer-nav"><button class="ghost-btn" onclick="renderMain()">Main menu</button></div>
+    `);
+    logEvent('Returns: outside window → escalated');
+    return;
+  }
+  render(`
+    <div class="step-label">Returns &amp; Refunds · Step 2 of 3</div>
+    <p class="question">What's the reason for the return?</p>
+    <div class="menu">
+      <button onclick="returnsReason('changed_mind')">Changed my mind / wrong size</button>
+      <button onclick="returnsReason('faulty')">Item arrived damaged or faulty</button>
+      <button onclick="returnsReason('wrong_item')">Received the wrong item</button>
+    </div>
+    <button class="ghost-btn" onclick="startReturns()">← Back</button>
+  `);
+  logEvent('Returns: within window, asking reason');
+}
+
+function returnsReason(reason){
+  let body = '';
+  if(reason === 'changed_mind'){
+    body = `<div class="badge deflect">DEFLECTED</div>
+      <div class="resolution">You're eligible for a free self-serve return. A prepaid return label
+      has been generated — drop the parcel at any partner pickup point. Refund is issued to your
+      original payment method within 5–7 business days of us receiving the item.</div>`;
+  } else if(reason === 'faulty'){
+    body = `<div class="badge deflect">DEFLECTED</div>
+      <div class="resolution">Sorry about that — faulty items get priority processing.
+      A prepaid label has been generated and your refund (or replacement, your choice) will be
+      issued within 2–3 business days of the item being scanned by the courier, no restocking
+      fee applies.</div>`;
+  } else {
+    body = `<div class="badge escalate">ESCALATED</div>
+      <div class="resolution escalate">Wrong-item cases need a quick manual check against the
+      warehouse pick list before we issue a label. A ticket has been created and tagged
+      <b>priority: wrong-item-sent</b> — expect contact within 1 business day.</div>`;
+  }
+  render(`
+    <div class="step-label">Returns &amp; Refunds · Result</div>
+    ${body}
+    <div class="footer-nav">
+      <button class="ghost-btn" onclick="startReturns()">Start another return</button>
+      <button class="ghost-btn" onclick="renderMain()">Main menu</button>
+    </div>
+  `);
+  logEvent(`Returns: reason=${reason}`);
+}
+
+renderMain();
+</script>
+</body>
+</html>
